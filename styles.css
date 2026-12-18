@@ -36,8 +36,9 @@ body {
 .floating-bg span {
 	position: absolute;
 	bottom: -10vh;
-	font-size: clamp(1.2rem, 2.5vw, 2rem);
-	opacity: 0.22;
+	font-size: clamp(1.35rem, 2.8vw, 2.1rem);
+	opacity: 0.45;
+	will-change: transform;
 	animation: floatUp linear infinite;
 }
 
