@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Stormzy's Birthday</title>
+	<link rel="stylesheet" type="text/css" href="styles.css">
+</head>
+<body>
+
+	<!-- FLOATING BACKGROUND -->
+	<div class="floating-bg" aria-hidden="true">
+		<span>🎈</span>
+		<span>✨</span>
+		<span>🎉</span>
+		<span>❤️</span>
+		<span>🎶</span>
+		<span>🎂</span>
+		<span>🥳</span>
+		<span>💛</span>
+	</div>
+
+	<!-- TOP NAVIGATION -->
+	<nav class="navbar">
+		<a href="#top" class="brand">Stormzy's Bday</a>
+	</nav>
+
+	<!-- HERO -->
+	<header id="top" class="hero">
+		<p class="tag"> IT'S MY BESTIE'S DAY✨🥂 </p>
+		<h1>Happy Birthday, Lamin Cham! 🥳</h1>
+		<p class="subtitle">Wishing you good health, big wins, and endless good vibes ahead.</p>
+		<a href="#note" class="btn">Read Your Birthday Note</a>
+	</header>
+
+	<!-- PERSONAL NOTE -->
+	<section id="note" class="section">
+		<div class="card">
+			<h2>A Note For You</h2>
+			<p>
+				Relationships have their ups and downs too, but our friendship is something I’ll forever cherish even if things ever go south. You’ll forever be my “Takarinkito Mirikarin,” and I’ll forever be your “Kurinkitafu” 🤭
+			</p>
+			<p class="highlight-line">Happy birthday, BITW 🥳❤️</p>
+		</div>
+	</section>
+
+	<!-- PHOTO GALLERY -->
+	<section id="memories" class="section alt-bg">
+		<div class="container">
+			<h2>Favorite Moments</h2>
+			<div class="gallery">
+				<figure class="photo-card">
+					<img src="images/photo1.jpg" alt="Memory 1">
+					<figcaption> Your visit to Gambia without seeing you. I almost thought this friendship is done🤭 </figcaption>
+				</figure>
+				<figure class="photo-card">
+					<img src="images/photo2.jpg" alt="Memory 2">
+					<figcaption> This mirror selfie challenge kinda has young faces, who are they?🤭 </figcaption>
+				</figure>
+				<figure class="photo-card">
+					<img src="images/photo3.jpg" alt="Memory 3">
+					<figcaption>Lu yagala nk honestly, and dina yaga tamit. </figcaption>
+				</figure>
+			</div>
+		</div>
+	</section>
+
+	<!-- SURPRISE BUTTON -->
+	<section id="surprise" class="section">
+		<div class="card">
+			<h2>One Last Thing</h2>
+			<button type="button" class="btn" id="revealBtn">Open Your Surprise</button>
+			<p id="surpriseText" class="surprise-msg hidden">
+				Here's to another great year🎈🎉 more blessings❤️🙌 more laughter🎊 and zero dull moments🥂			</p>
+		</div>
+	</section>
+
+	<!-- FOOTER -->
+	<footer class="footer">
+		<p>Made with❤️ for my dearest REALEST BESTIE </p>
+	</footer>
+
+	<!-- FLOATING MELODY BUTTON -->
+	<button id="musicBtn" class="music-btn" type="button">🎶 Play Melody</button>
+<script>
+		const revealBtn = document.getElementById('revealBtn');
+		const surpriseText = document.getElementById('surpriseText');
+		const musicBtn = document.getElementById('musicBtn');
+
+		const notes = [
+			[261.63, 0.25], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [349.23, 0.5], [329.63, 1.0],
+			[261.63, 0.25], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [392.00, 0.5], [349.23, 1.0]
+		];
+
+		// Total length of one full pass of the melody (in milliseconds)
+		const loopDurationMs = notes.reduce((sum, [, dur]) => sum + (dur + 0.05) * 1000, 0) + 600;
+
+		let audioCtx = null;
+		let loopTimer = null;
+		let isLooping = false;
+
+		function playOnePass() {
+			if (!audioCtx) {
+				audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+			}
+			if (audioCtx.state === 'suspended') {
+				audioCtx.resume();
+			}
+
+			let t = audioCtx.currentTime;
+			notes.forEach(([freq, dur]) => {
+				const osc = audioCtx.createOscillator();
+				const gain = audioCtx.createGain();
+				osc.type = 'triangle';
+				osc.frequency.value = freq;
+				gain.gain.setValueAtTime(0.16, t);
+				gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+				osc.connect(gain);
+				gain.connect(audioCtx.destination);
+				osc.start(t);
+				osc.stop(t + dur);
+				t += dur + 0.05;
+			});
+		}
+
+		function startLoop() {
+			if (isLooping) return;
+			isLooping = true;
+			musicBtn.textContent = '🔊 Mute Melody';
+			playOnePass();
+			loopTimer = setInterval(() => {
+				if (isLooping) {
+					playOnePass();
+				}
+			}, loopDurationMs);
+		}
+
+		function stopLoop() {
+			isLooping = false;
+			musicBtn.textContent = '🔇 Play Melody';
+			if (loopTimer) {
+				clearInterval(loopTimer);
+				loopTimer = null;
+			}
+			if (audioCtx && audioCtx.state === 'running') {
+				audioCtx.suspend();
+			}
+		}
+
+		// 1. Try immediately on load
+		window.addEventListener('load', () => {
+			try {
+				startLoop();
+			} catch (e) {
+				// Will start on first interaction if blocked by browser
+			}
+		});
+
+		// 2. Start on first click or tap anywhere if autoplay was blocked
+		function unlockAndStart() {
+			if (!isLooping) {
+				startLoop();
+			}
+			window.removeEventListener('click', unlockAndStart);
+			window.removeEventListener('touchstart', unlockAndStart);
+		}
+		window.addEventListener('click', unlockAndStart);
+		window.addEventListener('touchstart', unlockAndStart);
+
+		// Toggle mute/unmute from the floating button
+		musicBtn.addEventListener('click', (e) => {
+			e.stopPropagation();
+			if (isLooping) {
+				stopLoop();
+			} else {
+				startLoop();
+			}
+		});
+
+		// Surprise button ensures music is playing when opened
+		revealBtn.addEventListener('click', () => {
+			const isHidden = surpriseText.classList.toggle('hidden');
+			revealBtn.textContent = isHidden ? 'Open Your Surprise' : 'Hide Surprise';
+			if (!isHidden && !isLooping) {
+				startLoop();
+			}
+		});
+	</script>
+</body>
+</html>
