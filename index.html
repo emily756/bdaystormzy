@@ -83,108 +83,113 @@
 	<!-- FLOATING MELODY BUTTON -->
 	<button id="musicBtn" class="music-btn" type="button">🎶 Play Melody</button>
 <script>
-		const revealBtn = document.getElementById('revealBtn');
-		const surpriseText = document.getElementById('surpriseText');
-		const musicBtn = document.getElementById('musicBtn');
+	const revealBtn = document.getElementById('revealBtn');
+	const surpriseText = document.getElementById('surpriseText');
+	const musicBtn = document.getElementById('musicBtn');
 
-		const notes = [
-			[261.63, 0.25], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [349.23, 0.5], [329.63, 1.0],
-			[261.63, 0.25], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [392.00, 0.5], [349.23, 1.0]
-		];
+	const notes = [
+		[261.63, 0.25], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [349.23, 0.5], [329.63, 1.0],
+		[261.63, 0.25], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [392.00, 0.5], [349.23, 1.0]
+	];
 
-		// Total length of one full pass of the melody (in milliseconds)
-		const loopDurationMs = notes.reduce((sum, [, dur]) => sum + (dur + 0.05) * 1000, 0) + 600;
+	const loopDurationMs = notes.reduce((sum, [, dur]) => sum + (dur + 0.05) * 1000, 0) + 600;
 
-		let audioCtx = null;
-		let loopTimer = null;
-		let isLooping = false;
+	let audioCtx = null;
+	let loopTimer = null;
+	let isLooping = false;
 
-		function playOnePass() {
-			if (!audioCtx) {
-				audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-			}
-			if (audioCtx.state === 'suspended') {
-				audioCtx.resume();
-			}
-
-			let t = audioCtx.currentTime;
-			notes.forEach(([freq, dur]) => {
-				const osc = audioCtx.createOscillator();
-				const gain = audioCtx.createGain();
-				osc.type = 'triangle';
-				osc.frequency.value = freq;
-				gain.gain.setValueAtTime(0.16, t);
-				gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-				osc.connect(gain);
-				gain.connect(audioCtx.destination);
-				osc.start(t);
-				osc.stop(t + dur);
-				t += dur + 0.05;
-			});
+	async function ensureAudioReady() {
+		const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+		if (!audioCtx) {
+			audioCtx = new AudioContextClass();
 		}
-
-		function startLoop() {
-			if (isLooping) return;
-			isLooping = true;
-			musicBtn.textContent = '🔊 Mute Melody';
-			playOnePass();
-			loopTimer = setInterval(() => {
-				if (isLooping) {
-					playOnePass();
-				}
-			}, loopDurationMs);
+		if (audioCtx.state === 'suspended') {
+			await audioCtx.resume();
 		}
+	}
 
-		function stopLoop() {
-			isLooping = false;
-			musicBtn.textContent = '🔇 Play Melody';
-			if (loopTimer) {
-				clearInterval(loopTimer);
-				loopTimer = null;
-			}
-			if (audioCtx && audioCtx.state === 'running') {
-				audioCtx.suspend();
-			}
-		}
+	function playOnePass() {
+		if (!audioCtx || audioCtx.state !== 'running') return;
 
-		// 1. Try immediately on load
-		window.addEventListener('load', () => {
-			try {
-				startLoop();
-			} catch (e) {
-				// Will start on first interaction if blocked by browser
-			}
+		let t = audioCtx.currentTime + 0.04;
+		notes.forEach(([freq, dur]) => {
+			const osc = audioCtx.createOscillator();
+			const gain = audioCtx.createGain();
+			osc.type = 'triangle';
+			osc.frequency.setValueAtTime(freq, t);
+			gain.gain.setValueAtTime(0.0001, t);
+			gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+			gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+			osc.connect(gain);
+			gain.connect(audioCtx.destination);
+			osc.start(t);
+			osc.stop(t + dur + 0.02);
+			t += dur + 0.05;
 		});
+	}
 
-		// 2. Start on first click or tap anywhere if autoplay was blocked
-		function unlockAndStart() {
-			if (!isLooping) {
-				startLoop();
-			}
-			window.removeEventListener('click', unlockAndStart);
-			window.removeEventListener('touchstart', unlockAndStart);
+	async function startLoop() {
+		try {
+			await ensureAudioReady();
+		} catch (e) {
+			musicBtn.textContent = '🎶 Tap for Melody';
+			return;
 		}
-		window.addEventListener('click', unlockAndStart);
-		window.addEventListener('touchstart', unlockAndStart);
 
-		// Toggle mute/unmute from the floating button
-		musicBtn.addEventListener('click', (e) => {
-			e.stopPropagation();
-			if (isLooping) {
-				stopLoop();
-			} else {
-				startLoop();
-			}
-		});
+		if (loopTimer) {
+			clearInterval(loopTimer);
+			loopTimer = null;
+		}
 
-		// Surprise button ensures music is playing when opened
-		revealBtn.addEventListener('click', () => {
-			const isHidden = surpriseText.classList.toggle('hidden');
-			revealBtn.textContent = isHidden ? 'Open Your Surprise' : 'Hide Surprise';
-			if (!isHidden && !isLooping) {
-				startLoop();
+		isLooping = true;
+		musicBtn.textContent = '🔊 Mute Melody';
+		playOnePass();
+
+		loopTimer = setInterval(() => {
+			if (isLooping && audioCtx && audioCtx.state === 'running') {
+				playOnePass();
 			}
-		});
-	</script>
+		}, loopDurationMs);
+	}
+
+	async function stopLoop() {
+		isLooping = false;
+		musicBtn.textContent = '🔇 Play Melody';
+		if (loopTimer) {
+			clearInterval(loopTimer);
+			loopTimer = null;
+		}
+		if (audioCtx && audioCtx.state === 'running') {
+			await audioCtx.suspend();
+		}
+	}
+
+	function unlockOnce() {
+		if (!isLooping) {
+			startLoop();
+		}
+		window.removeEventListener('touchend', unlockOnce);
+		window.removeEventListener('click', unlockOnce);
+	}
+	window.addEventListener('touchend', unlockOnce, { passive: true });
+	window.addEventListener('click', unlockOnce);
+
+	musicBtn.addEventListener('click', async (e) => {
+		e.stopPropagation();
+		if (isLooping) {
+			await stopLoop();
+		} else {
+			await startLoop();
+		}
+	});
+
+	revealBtn.addEventListener('click', async () => {
+		const isHidden = surpriseText.classList.toggle('hidden');
+		revealBtn.textContent = isHidden ? 'Open Your Surprise' : 'Hide Surprise';
+		if (!isHidden && !isLooping) {
+			await startLoop();
+		}
+	});
+</script>
 </body>
 </html>
