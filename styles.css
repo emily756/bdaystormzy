@@ -35,45 +35,54 @@ body {
 
 .floating-bg span {
 	position: absolute;
-	bottom: -10vh;
+	top: 105vh;
+	left: 0;
 	font-size: clamp(1.35rem, 2.8vw, 2.1rem);
-	opacity: 0.45;
-	will-change: transform;
-	animation: floatUp linear infinite;
+	opacity: 0;
+	will-change: transform, opacity;
+	animation: floatAlong var(--dur, 16s) linear var(--delay, 0s) infinite;
 }
 
-.floating-bg span:nth-child(1) { left: 8%;  animation-duration: 14s; animation-delay: 0s; }
-.floating-bg span:nth-child(2) { left: 20%; animation-duration: 18s; animation-delay: -4s; }
-.floating-bg span:nth-child(3) { left: 33%; animation-duration: 15s; animation-delay: -8s; }
-.floating-bg span:nth-child(4) { left: 47%; animation-duration: 20s; animation-delay: -2s; }
-.floating-bg span:nth-child(5) { left: 60%; animation-duration: 16s; animation-delay: -10s; }
-.floating-bg span:nth-child(6) { left: 73%; animation-duration: 19s; animation-delay: -6s; }
-.floating-bg span:nth-child(7) { left: 84%; animation-duration: 15s; animation-delay: -12s; }
-.floating-bg span:nth-child(8) { left: 93%; animation-duration: 17s; animation-delay: -3s; }
+.floating-bg span:nth-child(1) { --x: 8vw;  --drift: 24px;  --dur: 14s; --delay: 0s; }
+.floating-bg span:nth-child(2) { --x: 20vw; --drift: -22px; --dur: 18s; --delay: -4s; }
+.floating-bg span:nth-child(3) { --x: 33vw; --drift: 28px;  --dur: 15s; --delay: -8s; }
+.floating-bg span:nth-child(4) { --x: 47vw; --drift: -18px; --dur: 20s; --delay: -2s; }
+.floating-bg span:nth-child(5) { --x: 60vw; --drift: 20px;  --dur: 16s; --delay: -10s; }
+.floating-bg span:nth-child(6) { --x: 73vw; --drift: -26px; --dur: 19s; --delay: -6s; }
+.floating-bg span:nth-child(7) { --x: 84vw; --drift: 18px;  --dur: 15s; --delay: -12s; }
+.floating-bg span:nth-child(8) { --x: 93vw; --drift: -20px; --dur: 17s; --delay: -3s; }
 
-@keyframes floatUp {
+@keyframes floatAlong {
 	0% {
-		transform: translateY(0) translateX(0) rotate(0deg);
+		transform: translate3d(var(--x, 50vw), 0, 0) rotate(0deg);
+		opacity: 0;
+	}
+	12% {
+		opacity: 0.45;
 	}
 	50% {
-		transform: translateY(-55vh) translateX(18px) rotate(12deg);
+		transform: translate3d(calc(var(--x, 50vw) + var(--drift, 20px)), -62vh, 0) rotate(14deg);
+		opacity: 0.45;
+	}
+	88% {
+		opacity: 0.45;
 	}
 	100% {
-		transform: translateY(-115vh) translateX(-14px) rotate(-10deg);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.floating-bg span {
-		animation: none;
-		display: none;
+		transform: translate3d(calc(var(--x, 50vw) - var(--drift, 20px)), -122vh, 0) rotate(-14deg);
+		opacity: 0;
 	}
 }
 
 /* LAYERING ABOVE FLOATERS */
-.navbar, .hero, .section, .footer {
+.hero, .section, .footer {
 	position: relative;
 	z-index: 1;
+}
+
+.navbar {
+	position: sticky;
+	top: 0;
+	z-index: 10;
 }
 
 /* NAVBAR */
